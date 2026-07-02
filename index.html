@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>智能装车优化互动小游戏 V5 - 双关卡增强版</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --ink: #172033;
+      --muted: #667085;
+      --line: #e5e8f0;
+      --blue: #246bfe;
+      --blue2: #eaf1ff;
+      --green: #18a058;
+      --green2: #e8f7ef;
+      --orange: #f79009;
+      --orange2: #fff4e5;
+      --purple: #7a5af8;
+      --purple2: #f1edff;
+      --red: #d92d20;
+      --red2: #fff0ef;
+      --slate: #52627a;
+      --cyan: #0ba5ec;
+      --pink: #dd2590;
+      --shadow: 0 18px 45px rgba(24, 37, 65, 0.10);
+      --radius: 24px;
+      --cols: 8;
+      --rows: 4;
+    }
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(circle at top, #eef4ff 0%, var(--bg) 50%, #f8fafc 100%);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+    .app {
+      width: min(100vw, 480px);
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 18px 16px max(18px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+    }
+    .shell {
+      flex: 1;
+      background: rgba(255,255,255,0.76);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255,255,255,0.94);
+      border-radius: 32px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .topbar {
+      padding: 18px 18px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--muted); font-size: 13px; font-weight: 800; }
+    .brand-mark {
+      width: 30px; height: 30px; flex: 0 0 auto; border-radius: 10px;
+      display: grid; place-items: center; color: #fff; font-size: 17px; font-weight: 950;
+      background: linear-gradient(135deg, #246bfe, #18a058);
+      box-shadow: 0 8px 20px rgba(36,107,254,.22);
+    }
+    .step-pill {
+      font-size: 12px; color: var(--blue); background: var(--blue2); padding: 7px 10px;
+      border-radius: 999px; font-weight: 900; white-space: nowrap;
+    }
+    .step-pill.danger { color: var(--red); background: var(--red2); }
+    .screen { display: none; flex: 1; padding: 10px 18px 20px; animation: fadeIn .24s ease both; }
+    .screen.active { display: flex; flex-direction: column; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: clamp(28px, 8vw, 38px); line-height: 1.12; letter-spacing: -0.04em; margin-top: 12px; }
+    h2 { font-size: 24px; line-height: 1.18; letter-spacing: -0.03em; }
+    .sub { margin-top: 14px; color: var(--muted); font-size: 15px; line-height: 1.65; }
+    .hint-line { margin-top: 10px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .hero-truck { margin: 26px 0 16px; height: 160px; display: flex; align-items: center; justify-content: center; position: relative; }
+    .truck-illustration {
+      width: 88%; height: 116px; border-radius: 24px 10px 10px 24px;
+      background: linear-gradient(180deg, #ffffff, #edf3ff); border: 2px solid #c9d7f5;
+      position: relative; box-shadow: inset 0 -14px 20px rgba(36,107,254,0.06), 0 18px 30px rgba(23,32,51,0.08);
+    }
+    .truck-illustration:before { content:""; position:absolute; right:-34px; bottom:0; width:42px; height:76px; border-radius:8px 24px 18px 8px; background:#246bfe; }
+    .truck-illustration:after { content:""; position:absolute; left:26px; right:24px; top:20px; bottom:20px; border-radius:16px; background: repeating-linear-gradient(90deg, rgba(36,107,254,.10) 0 1px, transparent 1px 34px), repeating-linear-gradient(0deg, rgba(36,107,254,.08) 0 1px, transparent 1px 34px); }
+    .wheel { position:absolute; bottom:-20px; width:36px; height:36px; border-radius:50%; background:#202939; border:7px solid #7f8ca4; z-index:2; }
+    .wheel.w1 { left:46px; } .wheel.w2 { right:22px; }
+    .primary-btn, .ghost-btn, .soft-btn {
+      width: 100%; border: 0; border-radius: 18px; min-height: 54px; font-size: 16px; font-weight: 900; cursor: pointer;
+      transition: transform .16s ease, box-shadow .16s ease, opacity .16s ease; touch-action: manipulation; font-family: inherit;
+    }
+    .primary-btn { background: linear-gradient(135deg, #246bfe, #1556d6); color: white; box-shadow: 0 16px 28px rgba(36,107,254,.28); }
+    .ghost-btn { background: #f2f5fb; color: var(--ink); border: 1px solid #e4e8f0; margin-top: 10px; }
+    .soft-btn { width: auto; min-height: 38px; border-radius: 999px; padding: 0 14px; font-size: 13px; background: #f2f5fb; color: var(--ink); border: 1px solid #e4e8f0; margin: 0; }
+    .primary-btn:active, .ghost-btn:active, .soft-btn:active, .cargo-card:active { transform: scale(.98); }
+    .bottom-actions { margin-top: auto; padding-top: 16px; }
+    .level-cards { margin-top: 18px; display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .level-card { background: white; border: 1px solid var(--line); border-radius: 22px; padding: 16px; box-shadow: 0 12px 30px rgba(23,32,51,.05); }
+    .level-card strong { display: block; font-size: 16px; line-height: 1.25; }
+    .level-card span { display: block; color: var(--muted); font-size: 13px; line-height: 1.5; margin-top: 7px; }
+    .level-badge { display:inline-flex; padding: 6px 9px; border-radius:999px; background:var(--blue2); color:var(--blue); font-size:12px; font-weight:900; margin-bottom:10px; }
+    .route-strip { margin-top: 12px; padding: 10px; border: 1px solid #e1e9ff; background: #f5f8ff; border-radius: 16px; display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+    .route-node { min-width: 0; flex: 1; display: grid; place-items: center; padding: 8px 2px; border-radius: 13px; color: #40516b; background: white; border: 1px solid #e8eefc; font-size: 12px; font-weight: 900; }
+    .route-node.active { color: #fff; background: var(--green); border-color: var(--green); }
+    .route-arrow { color: #98a2b3; font-size: 12px; font-weight: 900; }
+    .truck-card { background: var(--card); border-radius: var(--radius); border: 1px solid var(--line); padding: 14px; margin-top: 14px; box-shadow: 0 12px 30px rgba(23,32,51,.06); }
+    .truck-meta { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 8px; font-size: 12px; color: var(--muted); font-weight: 850; }
+    .truck-area {
+      position: relative; width: 100%; aspect-ratio: 2 / 1; min-height: 172px;
+      border: 2px solid #bfd0ef; border-radius: 18px 10px 10px 18px;
+      background: linear-gradient(90deg, transparent calc(100% - 28px), rgba(36,107,254,.10) calc(100% - 28px)), repeating-linear-gradient(90deg, rgba(36,107,254,.12) 0 1px, transparent 1px 12.5%), repeating-linear-gradient(0deg, rgba(36,107,254,.10) 0 1px, transparent 1px 25%), #fbfdff;
+      overflow: hidden; touch-action: none;
+    }
+    .truck-area.drop-ready { outline: 4px solid rgba(36,107,254,.08); }
+    .truck-area.drop-bad { outline: 4px solid rgba(217,45,32,.10); }
+    .door-label { position:absolute; right:4px; top:50%; transform: translateY(-50%) rotate(90deg); font-size:11px; color:#246bfe; font-weight:950; letter-spacing:.08em; z-index:1; pointer-events:none; }
+    .inside-label { position:absolute; left:7px; top:8px; font-size:10px; color:#98a2b3; font-weight:900; z-index:1; pointer-events:none; }
+    .cargo-block {
+      position: absolute; border-radius: 10px; color: white; display:flex; align-items:center; justify-content:center; text-align:center;
+      font-size: 12px; line-height: 1.15; font-weight: 950; box-shadow: inset 0 -10px 16px rgba(0,0,0,.10), 0 8px 12px rgba(23,32,51,.10);
+      transform-origin: center; transition: left .18s ease, top .18s ease, width .18s ease, height .18s ease, transform .16s ease, box-shadow .16s ease; z-index:2; padding:4px;
+      user-select:none; touch-action:none; cursor:grab;
+    }
+    .cargo-block.selected { outline: 3px solid rgba(36,107,254,.26); box-shadow: inset 0 -10px 16px rgba(0,0,0,.12), 0 0 0 6px rgba(36,107,254,.10), 0 10px 16px rgba(23,32,51,.12); z-index: 5; }
+    .cargo-block.warn { outline: 3px solid rgba(217,45,32,.26); box-shadow: inset 0 -10px 16px rgba(0,0,0,.12), 0 0 0 5px rgba(217,45,32,.10); }
+    .cargo-block.highlight { outline: 3px solid rgba(24,160,88,.28); box-shadow: inset 0 -10px 16px rgba(0,0,0,.12), 0 0 0 5px rgba(24,160,88,.12); }
+    .blue { background:#246bfe; } .sky { background:#58a6ff; } .orange { background:#f79009; } .purple { background:#7a5af8; } .green { background:#18a058; } .slate { background:#52627a; } .cyan { background:#0ba5ec; } .pink { background:#dd2590; }
+    .drag-ghost { position: fixed; left:0; top:0; z-index:1000; pointer-events:none; opacity:.93; transition:none !important; box-shadow: inset 0 -10px 16px rgba(0,0,0,.08), 0 16px 30px rgba(23,32,51,.20); }
+    .manual-actions { display:flex; gap:8px; align-items:center; justify-content:space-between; margin-top:10px; }
+    .selection-hint { min-height:32px; flex:1; color:var(--muted); font-size:12px; line-height:1.35; padding:6px 0; }
+    .mini-actions { display:flex; gap:6px; flex:0 0 auto; }
+    .mini-actions[hidden] { display:none; }
+    .timer-row { margin-top:12px; display:grid; grid-template-columns: 1fr auto; gap:10px; align-items:center; }
+    .timer-bar { height:10px; background:#edf1f7; border-radius:999px; overflow:hidden; }
+    .timer-fill { height:100%; width:100%; background:linear-gradient(90deg,#18a058,#246bfe); border-radius:999px; transition: width .3s linear; }
+    .timer-fill.danger { background:linear-gradient(90deg,#f79009,#d92d20); }
+    .timer-text { font-size:12px; color:var(--muted); font-weight:950; white-space:nowrap; }
+    .cargo-list-title { margin:14px 0 10px; display:flex; align-items:center; justify-content:space-between; color:var(--muted); font-size:13px; font-weight:850; }
+    .cargo-grid { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:10px; }
+    .cargo-card { border:1px solid var(--line); background:white; border-radius:18px; min-height:68px; padding:12px; display:flex; align-items:center; gap:10px; cursor:grab; text-align:left; transition:all .16s ease; touch-action:none; font-family:inherit; color:inherit; }
+    .cargo-card.used { opacity:.34; filter:grayscale(.15); cursor:default; }
+    .cargo-dot { width:34px; height:34px; border-radius:12px; flex:0 0 auto; }
+    .cargo-info strong { display:block; font-size:14px; line-height:1.15; }
+    .cargo-info span { display:block; margin-top:5px; font-size:12px; color:var(--muted); line-height:1.2; }
+    .micro-tip { margin-top:10px; padding:10px 12px; border-radius:16px; background:#f7f9fd; color:var(--muted); font-size:13px; line-height:1.45; }
+    .problem-card { margin-top:18px; background:white; border:1px solid var(--line); border-radius:var(--radius); padding:16px; box-shadow:0 12px 30px rgba(23,32,51,.06); }
+    .problem-title { display:flex; gap:10px; align-items:flex-start; }
+    .problem-icon { width:38px; height:38px; border-radius:14px; background:var(--orange2); color:var(--orange); display:grid; place-items:center; font-size:20px; flex:0 0 auto; font-weight:950; }
+    .tags { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+    .tag { padding:8px 10px; border-radius:999px; font-size:12px; font-weight:850; background:#f2f5fb; color:#4c5c75; }
+    .tag.red { background:var(--red2); color:var(--red); } .tag.orange { background:var(--orange2); color:var(--orange); } .tag.blue { background:var(--blue2); color:var(--blue); } .tag.green { background:var(--green2); color:var(--green); }
+
+    .mission-box { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:12px 0 4px; }
+    .mission-item { background:#fff; border:1px solid var(--line); border-radius:16px; padding:9px 8px; min-height:50px; }
+    .mission-item strong { display:block; font-size:12px; line-height:1.2; }
+    .mission-item span { display:block; margin-top:4px; color:var(--muted); font-size:11px; line-height:1.25; }
+    .mission-item.active { border-color:#b9cdfd; background:#f5f8ff; }
+    .route-score { margin-top:10px; padding:10px 12px; border-radius:16px; background:linear-gradient(135deg,#f7f9fd,#fff); border:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; gap:10px; color:var(--muted); font-size:12px; font-weight:800; }
+    .route-score b { color:var(--blue); font-size:18px; }
+    .center-box { flex:1; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; gap:18px; min-height:480px; }
+    .loader { width:100px; height:100px; border-radius:30px; background:white; border:1px solid var(--line); display:grid; grid-template-columns:repeat(3,1fr); gap:7px; padding:14px; box-shadow:0 15px 35px rgba(23,32,51,.08); }
+    .loader span { border-radius:8px; background:#246bfe; animation:pulse 1s infinite ease-in-out; }
+    .loader span:nth-child(2) { animation-delay:.06s; background:#58a6ff; } .loader span:nth-child(3) { animation-delay:.12s; background:#18a058; } .loader span:nth-child(4) { animation-delay:.18s; background:#f79009; } .loader span:nth-child(5) { animation-delay:.24s; background:#7a5af8; } .loader span:nth-child(6) { animation-delay:.30s; background:#52627a; }
+    @keyframes pulse { 0%,100% { transform:scale(.82); opacity:.55; } 50% { transform:scale(1); opacity:1; } }
+    .result-hero { margin-top:10px; padding:18px; border-radius:24px; background:linear-gradient(135deg,#eef4ff,#ffffff); border:1px solid #dbe6ff; }
+    .big-number { display:flex; align-items:baseline; gap:8px; margin-top:10px; flex-wrap:wrap; }
+    .old-num { color:#98a2b3; font-size:25px; font-weight:950; text-decoration:line-through; }
+    .arrow { color:#98a2b3; font-weight:950; }
+    .new-num { color:var(--blue); font-size:40px; line-height:1; font-weight:950; letter-spacing:-0.04em; }
+    .result-cards { display:grid; grid-template-columns:1fr; gap:10px; margin:14px 0; }
+    .result-card { background:white; border:1px solid var(--line); border-radius:20px; padding:14px; display:flex; gap:12px; align-items:flex-start; }
+    .result-card .icon { width:36px; height:36px; border-radius:13px; display:grid; place-items:center; flex:0 0 auto; font-size:18px; font-weight:950; }
+    .result-card strong { display:block; font-size:15px; }
+    .result-card span { display:block; margin-top:4px; color:var(--muted); font-size:13px; line-height:1.45; }
+    .icon.green-bg { background:var(--green2); color:var(--green); } .icon.blue-bg { background:var(--blue2); color:var(--blue); } .icon.orange-bg { background:var(--orange2); color:var(--orange); }
+    .comparison { background:white; border:1px solid var(--line); border-radius:22px; padding:12px; margin-top:2px; }
+    .row { display:grid; grid-template-columns:1.1fr .9fr .9fr; gap:8px; padding:10px 4px; border-bottom:1px solid #eef1f6; font-size:13px; align-items:center; }
+    .row:last-child { border-bottom:0; } .row.head { color:var(--muted); font-weight:850; font-size:12px; } .row .better { color:var(--green); font-weight:900; } .row .weak { color:#667085; }
+    .zone-label { position:absolute; top:6px; bottom:6px; border-radius:12px; border:1px dashed rgba(36,107,254,.16); color:rgba(36,107,254,.46); font-size:11px; font-weight:950; display:grid; place-items:center; pointer-events:none; z-index:1; }
+    .toast { position:fixed; left:50%; bottom:max(20px, env(safe-area-inset-bottom)); transform:translateX(-50%) translateY(20px); width:min(calc(100vw - 36px),420px); background:rgba(23,32,51,.94); color:white; border-radius:16px; padding:12px 14px; font-size:13px; line-height:1.45; opacity:0; pointer-events:none; transition:all .24s ease; z-index:2000; text-align:center; }
+    .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+    @media (max-width: 370px) { .cargo-grid { grid-template-columns:1fr; } .truck-area { min-height:160px; } .manual-actions { align-items:stretch; flex-direction:column; } .mini-actions { width:100%; } .soft-btn { flex:1; } }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="shell">
+      <header class="topbar">
+        <div class="brand"><div class="brand-mark">箱</div><span>智能装车体验</span></div>
+        <div class="step-pill" id="stepPill">双关卡</div>
+      </header>
+
+      <section class="screen active" id="homeScreen">
+        <h1>装得满，<br/>也要卸得顺</h1>
+        <p class="sub">第一关体验空间装载，第二关升级为四站配送挑战：货物大小不同，还要兼顾路线顺序和到站卸货。</p>
+        <div class="level-cards">
+          <div class="level-card"><span class="level-badge">第一关</span><strong>同一批货，怎么一车装完？</strong><span>理解装载率、空隙分散、重量和易碎规则。</span></div>
+          <div class="level-card"><span class="level-badge">第二关</span><strong>第一站的货，在哪里？</strong><span>理解后送先装、先送靠门，减少翻货和错卸。</span></div>
+        </div>
+        <div class="hero-truck"><div class="truck-illustration"><div class="wheel w1"></div><div class="wheel w2"></div></div></div>
+        <div class="bottom-actions">
+          <button class="primary-btn" id="startLevel1Home">从第一关开始</button>
+          <button class="ghost-btn" id="startLevel2Home">直接体验第二关</button>
+        </div>
+      </section>
+
+      <section class="screen" id="manualScreen">
+        <h2 id="manualTitle">先靠经验装一次</h2>
+        <p class="hint-line" id="manualHint">拖动货物到车厢里，车厢会自动吸附到格子。已放入的货物也可以继续拖动调整。</p>
+        <div id="routeStripBox"></div>
+        <div id="routeMissionBox"></div>
+        <div class="truck-card">
+          <div class="truck-meta"><span id="truckCaption">车厢俯视图</span><span id="manualRate">完成度 0%</span></div>
+          <div class="truck-area" id="manualTruck" aria-label="车厢区域"><div class="inside-label">车头方向</div><div class="door-label">车门</div></div>
+          <div class="timer-row"><div class="timer-bar"><div class="timer-fill" id="timerFill"></div></div><div class="timer-text" id="timerText">剩余 30s</div></div>
+          <div class="manual-actions">
+            <div class="selection-hint" id="selectionHint">小技巧：点击货物可快速放入；拖动货物可指定位置。</div>
+            <div class="mini-actions" id="miniActions" hidden><button class="soft-btn" id="rotateBtn">旋转</button><button class="soft-btn" id="removeBtn">撤回</button></div>
+          </div>
+        </div>
+        <div class="cargo-list-title"><span id="cargoListTitle">待装货物</span><span id="cargoProgress">0 / 0</span></div>
+        <div class="cargo-grid" id="cargoGrid"></div>
+        <div class="bottom-actions"><button class="primary-btn" id="submitBtn">提交我的装车方案</button></div>
+      </section>
+
+      <section class="screen" id="loadProblemScreen">
+        <h2 id="loadProblemHeadline">这套方案可以用，<br/>但还不够稳</h2>
+        <p class="hint-line" id="loadProblemDesc">装车不是把货放进去就结束，还要同时考虑空间、重量、货物规则和卸货顺序。</p>
+        <div class="truck-card"><div class="truck-meta"><span>你的方案</span><span id="loadProblemRate">人工完成度 78%</span></div><div class="truck-area" id="loadProblemTruck"><div class="inside-label">车头方向</div><div class="door-label">车门</div></div></div>
+        <div class="problem-card"><div class="problem-title"><div class="problem-icon">!</div><div><strong>这个方案已经不错，但还有几个可优化点</strong><p class="hint-line">实际业务里，这些问题会变成补车、翻货和破损风险。</p></div></div><div class="tags" id="loadIssueTags"></div></div>
+        <div class="bottom-actions"><button class="primary-btn" id="loadOptimizeBtn">让系统重新装一次</button></div>
+      </section>
+
+      <section class="screen" id="loadResultScreen">
+        <h2>同一批货，<br/>换一种装法</h2>
+        <div class="result-hero"><p class="hint-line">优化后装载率</p><div class="big-number"><span class="old-num" id="loadOldScore">78%</span><span class="arrow">→</span><span class="new-num">94%</span></div></div>
+        <div class="truck-card"><div class="truck-meta"><span>智能优化方案</span><span>车门侧＝卸货口</span></div><p class="micro-tip">A 店是第一站，所以放在门口侧；重货和易碎品分开，右下角保留装卸缓冲。</p><div class="truck-area" id="loadResultTruck"><div class="inside-label">车头方向</div><div class="door-label">车门</div></div></div>
+        <div class="result-cards"><div class="result-card"><div class="icon green-bg">✓</div><div><strong>少用车</strong><span>系统把零散空间重新归拢，同样一批货尽量一车装完。</span></div></div><div class="result-card"><div class="icon blue-bg">↘</div><div><strong>少翻货</strong><span>第一站靠近车门，后送的货在里面，符合“后送先装，先送靠门”。</span></div></div><div class="result-card"><div class="icon orange-bg">◇</div><div><strong>少破损</strong><span>重货不挤压易碎品，降低货损风险。</span></div></div></div>
+        <div class="bottom-actions"><button class="primary-btn" id="goLevel2Btn">进入第二关：四站配送</button><button class="ghost-btn" id="restartLoadBtn">重玩第一关</button></div>
+      </section>
+
+      <section class="screen" id="routeIntroScreen">
+        <h1>第一站的货，<br/>在哪里？</h1>
+        <p class="sub">一辆车要依次配送 A、B、C、D 四家门店。先送的货如果被堵在里面，到站就要翻货。</p>
+        <div class="route-strip"><div class="route-node active">A店</div><span class="route-arrow">→</span><div class="route-node">B店</div><span class="route-arrow">→</span><div class="route-node">C店</div><span class="route-arrow">→</span><div class="route-node">D店</div></div>
+        <p class="micro-tip">核心挑战：右侧是车门。你需要在 30 秒内把 4 家门店的不同大小货物装上车，让第一站尽快卸货。</p>
+        <div class="hero-truck"><div class="truck-illustration"><div class="wheel w1"></div><div class="wheel w2"></div></div></div>
+        <div class="bottom-actions"><button class="primary-btn" id="startRouteBtn">开始四站配送挑战</button><button class="ghost-btn" id="backHomeFromRoute">返回关卡首页</button></div>
+      </section>
+
+      <section class="screen" id="routeArrivalScreen">
+        <h2 id="arrivalTitle">到达 A 店</h2>
+        <p class="hint-line" id="arrivalDesc">系统会检查 A 店货物是否靠近车门。</p>
+        <div class="route-strip"><div class="route-node active">A店</div><span class="route-arrow">→</span><div class="route-node">B店</div><span class="route-arrow">→</span><div class="route-node">C店</div><span class="route-arrow">→</span><div class="route-node">D店</div></div>
+        <div class="truck-card"><div class="truck-meta"><span>你的装车结果</span><span id="arrivalMetric">检查中</span></div><div class="truck-area" id="routeArrivalTruck"><div class="inside-label">车头方向</div><div class="door-label">卸货口</div></div></div>
+        <div class="problem-card"><div class="problem-title"><div class="problem-icon" id="arrivalIcon">!</div><div><strong id="arrivalProblemTitle">A 店货物被挡住了</strong><p class="hint-line" id="arrivalProblemSub">需要先搬开其他门店的货，才能卸货。</p></div></div><div class="tags" id="arrivalTags"></div></div>
+        <div class="bottom-actions"><button class="primary-btn" id="routeOptimizeBtn">让系统按路线重新装车</button></div>
+      </section>
+
+      <section class="screen" id="optimizingScreen">
+        <div class="center-box"><div class="loader"><span></span><span></span><span></span><span></span><span></span><span></span></div><div><h2 id="optimizingTitle">正在重新安排货物位置…</h2><p class="sub" id="optimizingSub">系统会同时看空间、重量、货物规则和卸货顺序。</p></div></div>
+      </section>
+
+      <section class="screen" id="routeResultScreen">
+        <h2>按路线装车，<br/>到站直接卸</h2>
+        <div class="result-hero"><p class="hint-line">第一站翻货次数</p><div class="big-number"><span class="old-num" id="oldTurnover">4件</span><span class="arrow">→</span><span class="new-num">0件</span></div></div>
+        <div class="route-strip"><div class="route-node active">A店</div><span class="route-arrow">→</span><div class="route-node">B店</div><span class="route-arrow">→</span><div class="route-node">C店</div><span class="route-arrow">→</span><div class="route-node">D店</div></div>
+        <div class="truck-card"><div class="truck-meta"><span>智能优化方案</span><span>D / C / B / A / 车门</span></div><p class="micro-tip">后送的 D 店在最里面，先送的 A 店在门口；同一门店货物集中摆放。到 A 店时，不需要翻动其他门店货物。</p><div class="truck-area" id="routeResultTruck"><div class="inside-label">车头方向</div><div class="door-label">卸货口</div></div></div>
+        <div class="comparison"><div class="row head"><span>指标</span><span>人工方案</span><span>智能优化</span></div><div class="row"><span>第一站翻货</span><span class="weak" id="compareTurnover">4件</span><span class="better">0件</span></div><div class="row"><span>A店卸货</span><span class="weak" id="compareTime">约12分钟</span><span class="better">约4分钟</span></div><div class="row"><span>错卸风险</span><span class="weak">较高</span><span class="better">降低</span></div></div>
+        <div class="result-cards"><div class="result-card"><div class="icon green-bg">✓</div><div><strong>少翻货</strong><span>第一站货物靠近卸货口，到站直接卸。</span></div></div><div class="result-card"><div class="icon blue-bg">↘</div><div><strong>少等待</strong><span>司机不用反复搬动其他门店货物。</span></div></div><div class="result-card"><div class="icon orange-bg">□</div><div><strong>少出错</strong><span>同一门店货物集中摆放，减少错卸、漏卸。</span></div></div></div>
+        <p class="micro-tip">你刚刚体验的是多点配送装车优化：系统会根据路线顺序，提前安排每一票货在车内的位置。</p>
+        <div class="bottom-actions"><button class="primary-btn" id="restartRouteBtn">再玩第二关</button><button class="ghost-btn" id="backHomeBtn">返回关卡首页</button></div>
+      </section>
+    </section>
+  </main>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const COLS = 8, ROWS = 4, TOTAL_TIME = 30;
+    const screens = ['homeScreen','manualScreen','loadProblemScreen','loadResultScreen','routeIntroScreen','routeArrivalScreen','optimizingScreen','routeResultScreen'];
+    const stepPill = document.getElementById('stepPill');
+    const manualTruck = document.getElementById('manualTruck');
+    const cargoGrid = document.getElementById('cargoGrid');
+    const toast = document.getElementById('toast');
+    const timerFill = document.getElementById('timerFill');
+    const timerText = document.getElementById('timerText');
+    const selectionHint = document.getElementById('selectionHint');
+    const miniActions = document.getElementById('miniActions');
+    let currentLevel = 'load';
+    let placed = [], selectedId = null, dragging = null, remaining = TOTAL_TIME, timerId = null, submitted = false;
+    let lastLoadScore = 78, lastTurnover = 4;
+
+    const levels = {
+      load: {
+        title: '先靠经验装一次',
+        hint: '拖动货物到车厢里，车厢会自动吸附到格子。已放入的货物也可以继续拖动调整。',
+        truckCaption: '车厢俯视图', cargoTitle: '待装货物', progressLabel: '装载完成度', allowRotate: true,
+        cargo: [
+          { id:'storeA', label:'A店\n第一站', desc:'第一站 · 先卸', color:'green', w:2, h:3 },
+          { id:'storeB', label:'B店\n第二站', desc:'第二站 · 后卸', color:'slate', w:3, h:1 },
+          { id:'heavy', label:'重货', desc:'饮料箱 · 重货', color:'blue', w:3, h:2 },
+          { id:'big', label:'大件', desc:'大纸箱 · 占空间', color:'purple', w:2, h:2 },
+          { id:'fragile', label:'易碎', desc:'玻璃瓶 · 易碎', color:'orange', w:3, h:1 },
+          { id:'light', label:'轻抛', desc:'纸巾箱 · 轻抛', color:'sky', w:2, h:2 },
+          { id:'daily', label:'日化', desc:'日化箱 · 普通箱', color:'cyan', w:2, h:2 }
+        ],
+        optimized: [
+          { id:'heavy', x:0, y:0, w:3, h:2 },
+          { id:'storeB', x:3, y:0, w:3, h:1 },
+          { id:'fragile', x:3, y:1, w:3, h:1 },
+          { id:'big', x:0, y:2, w:2, h:2 },
+          { id:'daily', x:2, y:2, w:2, h:2 },
+          { id:'light', x:4, y:2, w:2, h:2 },
+          { id:'storeA', x:6, y:0, w:2, h:3 }
+        ]
+      },
+      route: {
+        title: '按配送路线装车',
+        hint: '配送顺序是 A → B → C → D。右侧是卸货口。货物大小不同，你需要让 A 店靠门、同店尽量放一起。',
+        truckCaption: '四站配送车厢', cargoTitle: '门店货物', progressLabel: '卸货准备度', allowRotate: false,
+        cargo: [
+          { id:'A1', label:'A店\n大箱', desc:'第一站 · 大箱', color:'green', w:2, h:2, station:'A' },
+          { id:'A2', label:'A店\n长箱', desc:'第一站 · 长箱', color:'green', w:1, h:2, station:'A' },
+          { id:'A3', label:'A店\n小箱', desc:'第一站 · 小箱', color:'green', w:1, h:1, station:'A' },
+          { id:'B1', label:'B店\n大箱', desc:'第二站 · 大箱', color:'blue', w:2, h:2, station:'B' },
+          { id:'B2', label:'B店\n长箱', desc:'第二站 · 长箱', color:'blue', w:1, h:2, station:'B' },
+          { id:'B3', label:'B店\n小箱', desc:'第二站 · 小箱', color:'blue', w:1, h:1, station:'B' },
+          { id:'C1', label:'C店\n大箱', desc:'第三站 · 大箱', color:'orange', w:2, h:2, station:'C' },
+          { id:'C2', label:'C店\n横箱', desc:'第三站 · 横箱', color:'orange', w:2, h:1, station:'C' },
+          { id:'C3', label:'C店\n横箱', desc:'第三站 · 横箱', color:'orange', w:2, h:1, station:'C' },
+          { id:'D1', label:'D店\n大箱', desc:'第四站 · 大箱', color:'purple', w:2, h:2, station:'D' },
+          { id:'D2', label:'D店\n大箱', desc:'第四站 · 大箱', color:'purple', w:2, h:2, station:'D' }
+        ],
+        optimized: [
+          { id:'D1', x:0, y:0, w:2, h:2 }, { id:'D2', x:0, y:2, w:2, h:2 },
+          { id:'C1', x:2, y:0, w:2, h:2 }, { id:'C2', x:2, y:2, w:2, h:1 }, { id:'C3', x:2, y:3, w:2, h:1 },
+          { id:'B1', x:4, y:0, w:2, h:2 }, { id:'B2', x:4, y:2, w:1, h:2 }, { id:'B3', x:5, y:2, w:1, h:1 },
+          { id:'A1', x:6, y:0, w:2, h:2 }, { id:'A2', x:6, y:2, w:1, h:2 }, { id:'A3', x:7, y:2, w:1, h:1 }
+        ]
+      }
+    };
+
+    function showScreen(id) {
+      screens.forEach(s => document.getElementById(s).classList.toggle('active', s === id));
+      const map = { homeScreen:'双关卡', manualScreen:'剩余 30s', loadProblemScreen:'1 / 2 装载率', loadResultScreen:'1 / 2 结果', routeIntroScreen:'2 / 2 四站配送', routeArrivalScreen:'到达 A 店', optimizingScreen:'优化中', routeResultScreen:'2 / 2 结果' };
+      stepPill.textContent = map[id] || '';
+      stepPill.classList.remove('danger');
+    }
+    function config() { return levels[currentLevel]; }
+    function defOf(id) { return config().cargo.find(c => c.id === id); }
+    function placedOf(id) { return placed.find(p => p.id === id); }
+    function isPlaced(id) { return Boolean(placedOf(id)); }
+    function setupManual(level) {
+      currentLevel = level; placed = []; selectedId = null; submitted = false; remaining = TOTAL_TIME; cleanupDrag(); clearInterval(timerId);
+      const c = config();
+      document.getElementById('manualTitle').textContent = c.title;
+      document.getElementById('manualHint').textContent = c.hint;
+      document.getElementById('truckCaption').textContent = c.truckCaption;
+      document.getElementById('cargoListTitle').textContent = c.cargoTitle;
+      document.getElementById('routeStripBox').innerHTML = level === 'route' ? '<div class="route-strip"><div class="route-node active">A店</div><span class="route-arrow">→</span><div class="route-node">B店</div><span class="route-arrow">→</span><div class="route-node">C店</div><span class="route-arrow">→</span><div class="route-node">D店</div></div>' : '';
+      document.getElementById('routeMissionBox').innerHTML = level === 'route' ? '<div class="mission-box"><div class="mission-item active"><strong>任务 1</strong><span>A 店靠近车门</span></div><div class="mission-item"><strong>任务 2</strong><span>同店货放一起</span></div><div class="mission-item"><strong>任务 3</strong><span>后送货放里侧</span></div></div><div class="route-score"><span>实时目标：到 A 店少翻货</span><b id="routeLiveScore">0%</b></div>' : '';
+      document.getElementById('rotateBtn').style.display = c.allowRotate ? '' : 'none';
+      renderCargoCards(); renderAll(); updateTimerUI(); showScreen('manualScreen'); startTimer();
+    }
+    function renderCargoCards() {
+      cargoGrid.innerHTML = '';
+      config().cargo.forEach(item => {
+        const card = document.createElement('button');
+        card.className = `cargo-card${isPlaced(item.id) ? ' used' : ''}`;
+        card.disabled = isPlaced(item.id) || submitted;
+        card.innerHTML = `<div class="cargo-dot ${item.color}"></div><div class="cargo-info"><strong>${item.label}</strong><span>${item.desc}</span></div>`;
+        bindCardGesture(card, item);
+        cargoGrid.appendChild(card);
+      });
+    }
+    function renderTruck(target, items, selectable = false, opts = {}) {
+      const warnIds = opts.warnIds || [], highlightIds = opts.highlightIds || [];
+      target.querySelectorAll('.cargo-block,.zone-label').forEach(n => n.remove());
+      if (opts.zones) {
+        opts.zones.forEach(z => {
+          const zone = document.createElement('div'); zone.className = 'zone-label'; zone.textContent = z.label;
+          zone.style.left = (z.x / COLS * 100) + '%'; zone.style.width = (z.w / COLS * 100) + '%';
+          target.appendChild(zone);
+        });
+      }
+      items.forEach(pos => {
+        const item = config().cargo.find(c => c.id === pos.id) || levels.route.cargo.find(c => c.id === pos.id) || levels.load.cargo.find(c => c.id === pos.id);
+        if (!item) return;
+        const block = document.createElement('div');
+        block.className = `cargo-block ${item.color}${selectable && selectedId === pos.id ? ' selected' : ''}${warnIds.includes(pos.id) ? ' warn' : ''}${highlightIds.includes(pos.id) ? ' highlight' : ''}`;
+        block.style.left = (pos.x / COLS * 100) + '%'; block.style.top = (pos.y / ROWS * 100) + '%';
+        block.style.width = (pos.w / COLS * 100) + '%'; block.style.height = (pos.h / ROWS * 100) + '%';
+        block.innerText = item.label;
+        if (selectable) bindBlockGesture(block, pos.id);
+        target.appendChild(block);
+      });
+    }
+    function renderAll() {
+      renderCargoCards(); renderTruck(manualTruck, placed, true); updateStats(); updateSelectionUI();
+    }
+    function updateStats() {
+      const total = config().cargo.length, count = placed.length;
+      document.getElementById('cargoProgress').textContent = `${count} / ${total}`;
+      if (currentLevel === 'load') {
+        document.getElementById('manualRate').textContent = `完成度 ${scoreLoad()}%`;
+      } else {
+        const ready = routeReadiness();
+        document.getElementById('manualRate').textContent = `准备度 ${ready}%`;
+        const live = document.getElementById('routeLiveScore');
+        if (live) live.textContent = `${ready}%`;
+      }
+    }
+    function routeReadiness() {
+      if (currentLevel !== 'route') return 0;
+      const total = levels.route.cargo.length;
+      let score = Math.round(placed.length / total * 30);
+      const aBlocks = placed.filter(p => defOf(p.id)?.station === 'A');
+      if (aBlocks.length) {
+        const avgDoor = aBlocks.reduce((s,p)=>s+p.x,0) / aBlocks.length;
+        score += Math.max(0, Math.min(30, Math.round((avgDoor / 6) * 30)));
+        if (aBlocks.every(p => p.x >= 6)) score += 12;
+      }
+      score += Math.round(routeOrderScore() * 18);
+      score += Math.round(routeGroupScore() * 10);
+      return Math.min(96, score);
+    }
+    function routeOrderScore() {
+      const rank = {D:1,C:2,B:3,A:4};
+      const byStation = {};
+      placed.forEach(p => { const st = defOf(p.id)?.station; if (!st) return; (byStation[st] ||= []).push(p.x); });
+      const stations = ['D','C','B','A'].filter(st => byStation[st]);
+      if (stations.length <= 1) return 0;
+      let ok = 0, total = 0;
+      for (let i=0;i<stations.length;i++) for (let j=i+1;j<stations.length;j++) {
+        total++;
+        const sx = avg(byStation[stations[i]]), tx = avg(byStation[stations[j]]);
+        if (rank[stations[i]] < rank[stations[j]] && sx <= tx) ok++;
+      }
+      return total ? ok / total : 0;
+    }
+    function routeGroupScore() {
+      const byStation = {};
+      placed.forEach(p => { const st = defOf(p.id)?.station; if (!st) return; (byStation[st] ||= []).push(p); });
+      const vals = Object.values(byStation).filter(v => v.length > 1);
+      if (!vals.length) return 0;
+      let score = 0;
+      vals.forEach(list => {
+        const minX = Math.min(...list.map(p=>p.x)), maxX = Math.max(...list.map(p=>p.x+p.w));
+        score += (maxX - minX <= 3) ? 1 : .35;
+      });
+      return score / vals.length;
+    }
+    function avg(arr) { return arr.reduce((a,b)=>a+b,0) / arr.length; }
+    function updateSelectionUI() {
+      const item = selectedId ? defOf(selectedId) : null;
+      if (!item || !placedOf(selectedId)) { miniActions.hidden = true; selectionHint.textContent = currentLevel === 'route' ? '提示：右侧是卸货口；先把 A 店放右边，再把 D/C/B 往左侧归拢。' : '小技巧：点击货物可快速放入；拖动货物可指定位置。'; return; }
+      miniActions.hidden = false;
+      selectionHint.textContent = currentLevel === 'route' ? `已选中 ${item.label}。可以拖动调整，或撤回重放。` : `已选中 ${item.label}。可以拖动调整，也可以旋转或撤回。`;
+    }
+    function scoreLoad() {
+      const countScore = Math.round(placed.length / levels.load.cargo.length * 62);
+      const storeA = placedOf('storeA'); const doorBonus = storeA && storeA.x >= 6 ? 8 : 0;
+      const allBonus = placed.length === levels.load.cargo.length ? 8 : 0; const neatBonus = compactnessBonus();
+      return Math.min(86, 28 + countScore + doorBonus + allBonus + neatBonus);
+    }
+    function compactnessBonus() { if (!placed.length) return 0; const maxX = Math.max(...placed.map(p => p.x + p.w)); const minX = Math.min(...placed.map(p => p.x)); return maxX - minX <= 6 ? 8 : 2; }
+    function bindCardGesture(card, item) {
+      let pointerId = null, startX = 0, startY = 0, moved = false;
+      card.addEventListener('pointerdown', e => { if (isPlaced(item.id) || submitted) return; pointerId = e.pointerId; startX = e.clientX; startY = e.clientY; moved = false; card.setPointerCapture(pointerId); });
+      card.addEventListener('pointermove', e => { if (pointerId !== e.pointerId || submitted || isPlaced(item.id)) return; const dist = Math.hypot(e.clientX - startX, e.clientY - startY); if (!moved && dist > 4) { moved = true; beginDrag({type:'new', id:item.id, clientX:e.clientX, clientY:e.clientY}); } if (moved) moveDrag(e.clientX, e.clientY); });
+      card.addEventListener('pointerup', e => { if (pointerId !== e.pointerId || submitted) return; card.releasePointerCapture(pointerId); if (moved) endDrag(e.clientX, e.clientY); else autoPlace(item.id); pointerId = null; });
+      card.addEventListener('pointercancel', () => cancelDrag());
+    }
+    function bindBlockGesture(block, id) {
+      let pointerId = null, startX = 0, startY = 0, moved = false;
+      block.addEventListener('pointerdown', e => { if (submitted) return; e.stopPropagation(); pointerId = e.pointerId; startX = e.clientX; startY = e.clientY; moved = false; block.setPointerCapture(pointerId); selectedId = id; renderAll(); });
+      block.addEventListener('pointermove', e => { if (pointerId !== e.pointerId || submitted) return; const dist = Math.hypot(e.clientX - startX, e.clientY - startY); if (!moved && dist > 4) { moved = true; beginDrag({type:'move', id, clientX:e.clientX, clientY:e.clientY}); } if (moved) moveDrag(e.clientX, e.clientY); });
+      block.addEventListener('pointerup', e => { if (pointerId !== e.pointerId || submitted) return; block.releasePointerCapture(pointerId); if (moved) endDrag(e.clientX, e.clientY); pointerId = null; });
+      block.addEventListener('pointercancel', () => cancelDrag());
+    }
+    manualTruck.addEventListener('pointerdown', e => { if (e.target === manualTruck) { selectedId = null; renderAll(); } });
+    function beginDrag({type, id, clientX, clientY}) {
+      const item = defOf(id), existing = placedOf(id), size = getDragSize(id);
+      const ghost = document.createElement('div'); ghost.className = `cargo-block drag-ghost ${item.color}`; ghost.style.width = size.width + 'px'; ghost.style.height = size.height + 'px'; ghost.innerText = item.label; document.body.appendChild(ghost);
+      dragging = {type, id, ghost, w: existing ? existing.w : item.w, h: existing ? existing.h : item.h};
+      moveDrag(clientX, clientY); manualTruck.classList.add('drop-ready');
+    }
+    function getDragSize(id) { const item = defOf(id), existing = placedOf(id), dims = existing || item, rect = manualTruck.getBoundingClientRect(); return { width: rect.width / COLS * dims.w, height: rect.height / ROWS * dims.h }; }
+    function moveDrag(clientX, clientY) { if (!dragging) return; dragging.ghost.style.transform = `translate3d(${clientX - dragging.ghost.offsetWidth/2}px, ${clientY - dragging.ghost.offsetHeight/2}px, 0)`; const cell = pointToCell(clientX, clientY, dragging.w, dragging.h); const good = cell && canPlace(dragging.id, cell.x, cell.y, dragging.w, dragging.h, dragging.type === 'move' ? dragging.id : null); manualTruck.classList.toggle('drop-bad', Boolean(cell && !good)); }
+    function endDrag(clientX, clientY) {
+      if (!dragging) return; const cell = pointToCell(clientX, clientY, dragging.w, dragging.h);
+      if (!cell) { showToast('把货物拖进车厢格子里就能放置。'); cleanupDrag(); return; }
+      if (!canPlace(dragging.id, cell.x, cell.y, dragging.w, dragging.h, dragging.type === 'move' ? dragging.id : null)) { showToast('这个位置放不下，换个空格试试。'); cleanupDrag(); return; }
+      if (dragging.type === 'new') placed.push({id:dragging.id, x:cell.x, y:cell.y, w:dragging.w, h:dragging.h});
+      else { const p = placedOf(dragging.id); if (p) Object.assign(p, {x:cell.x, y:cell.y, w:dragging.w, h:dragging.h}); }
+      selectedId = dragging.id; cleanupDrag(); renderAll(); if (placed.length === config().cargo.length) showToast('货物都上车了。现在可以提交，也可以继续调整位置。');
+    }
+    function cleanupDrag() { if (dragging && dragging.ghost) dragging.ghost.remove(); dragging = null; manualTruck.classList.remove('drop-ready','drop-bad'); }
+    function cancelDrag() { cleanupDrag(); }
+    function pointToCell(clientX, clientY, w, h) { const rect = manualTruck.getBoundingClientRect(); if (clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) return null; const cellW = rect.width / COLS, cellH = rect.height / ROWS; let x = Math.round((clientX - rect.left) / cellW - w/2), y = Math.round((clientY - rect.top) / cellH - h/2); x = Math.max(0, Math.min(COLS - w, x)); y = Math.max(0, Math.min(ROWS - h, y)); return {x,y}; }
+    function canPlace(id, x, y, w, h, ignoreId = null) { if (x < 0 || y < 0 || x + w > COLS || y + h > ROWS) return false; return !placed.some(p => p.id !== ignoreId && rectanglesOverlap({x,y,w,h}, p)); }
+    function rectanglesOverlap(a,b) { return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y; }
+    function autoPlace(id) {
+      const item = defOf(id);
+      let xs;
+      if (currentLevel === 'load' && id === 'storeA') xs = Array.from({length:COLS-item.w+1},(_,i)=>COLS-item.w-i);
+      else if (currentLevel === 'route') {
+        // 点击快速放置时故意不直接给最优解：按空位放入，用户仍要通过拖动完成路线排序。
+        xs = Array.from({length:COLS-item.w+1},(_,i)=>i);
+      } else xs = Array.from({length:COLS-item.w+1},(_,i)=>i);
+      for (let y = 0; y <= ROWS - item.h; y++) for (const x of xs) if (canPlace(id,x,y,item.w,item.h)) { placed.push({id,x,y,w:item.w,h:item.h}); selectedId = id; renderAll(); return; }
+      showToast('当前剩余空间太碎了，这件货暂时放不进去。');
+    }
+    function rotateSelected() { if (!config().allowRotate) return; const p = placedOf(selectedId); if (!p) return; const newW = p.h, newH = p.w, x = Math.min(p.x, COLS-newW), y = Math.min(p.y, ROWS-newH); if (!canPlace(p.id,x,y,newW,newH,p.id)) { showToast('旋转后会压到其他货物，先挪开一点。'); return; } Object.assign(p,{x,y,w:newW,h:newH}); renderAll(); }
+    function removeSelected() { if (!selectedId) return; placed = placed.filter(p => p.id !== selectedId); selectedId = null; renderAll(); }
+    function startTimer() { clearInterval(timerId); remaining = TOTAL_TIME; updateTimerUI(); timerId = setInterval(() => { remaining -= 1; updateTimerUI(); if (remaining <= 0) { clearInterval(timerId); showToast('时间到，看看系统会怎么优化。'); setTimeout(() => submitManual(true), 350); } }, 1000); }
+    function updateTimerUI() { const ratio = Math.max(0, remaining/TOTAL_TIME); timerFill.style.width = (ratio*100)+'%'; timerFill.classList.toggle('danger', remaining <= 8); timerText.textContent = `剩余 ${remaining}s`; if (document.getElementById('manualScreen').classList.contains('active')) { stepPill.textContent = `剩余 ${remaining}s`; stepPill.classList.toggle('danger', remaining <= 8); } }
+    function submitManual(timedOut = false) { if (submitted) return; submitted = true; clearInterval(timerId); cleanupDrag(); selectedId = null; if (currentLevel === 'load') renderLoadProblem(timedOut); else renderRouteArrival(timedOut); }
+    function analyzeLoad(timedOut = false) {
+      const issues = []; if (timedOut) issues.push({text:'时间有限', cls:'orange'}); const missing = levels.load.cargo.filter(c => !placedOf(c.id)); if (missing.length) issues.push({text:`${missing.length}件未装`, cls:'red'}); const storeA = placedOf('storeA'); if (!storeA) issues.push({text:'第一站货物未上车', cls:'blue'}); else if (storeA.x < 6) issues.push({text:'第一站离车门远', cls:'blue'}); if (isFragmented()) issues.push({text:'空隙分散', cls:'orange'}); if (fragileRisk()) issues.push({text:'易碎品有挤压风险', cls:'red'}); if (!issues.length) issues.push({text:'仍可提升装载率', cls:'green'}); while (issues.length < 3) issues.push([{text:'顺序可优化',cls:'blue'},{text:'重量分布可优化',cls:'orange'},{text:'方案不够标准化',cls:'red'}][issues.length]); return issues.slice(0,3);
+    }
+    function isFragmented() { if (placed.length < 4) return true; const occupied = new Set(); placed.forEach(p => { for(let x=p.x;x<p.x+p.w;x++) for(let y=p.y;y<p.y+p.h;y++) occupied.add(`${x},${y}`); }); let isolated = 0; for(let x=0;x<COLS;x++) for(let y=0;y<ROWS;y++) { if (occupied.has(`${x},${y}`)) continue; const ns = [[x-1,y],[x+1,y],[x,y-1],[x,y+1]].filter(([nx,ny])=>nx>=0&&nx<COLS&&ny>=0&&ny<ROWS); if (ns.filter(([nx,ny])=>occupied.has(`${nx},${ny}`)).length >= 3) isolated++; } return isolated > 0 || placed.length < levels.load.cargo.length; }
+    function fragileRisk() { const f = placedOf('fragile'), h = placedOf('heavy'); if (!f || !h) return true; const horizontalTouch = (f.x+f.w===h.x || h.x+h.w===f.x) && rangesOverlap(f.y,f.y+f.h,h.y,h.y+h.h); const verticalTouch = (f.y+f.h===h.y || h.y+h.h===f.y) && rangesOverlap(f.x,f.x+f.w,h.x,h.x+h.w); return horizontalTouch || verticalTouch; }
+    function rangesOverlap(a1,a2,b1,b2) { return a1 < b2 && b1 < a2; }
+    function renderLoadProblem(timedOut) { lastLoadScore = Math.max(42, scoreLoad()); renderTruck(document.getElementById('loadProblemTruck'), placed.length ? placed : [{id:'big',x:0,y:0,w:2,h:2}], false); document.getElementById('loadProblemRate').textContent = `人工完成度 ${lastLoadScore}%`; document.getElementById('loadOldScore').textContent = `${lastLoadScore}%`; document.getElementById('loadProblemHeadline').innerHTML = timedOut ? '时间到了，<br/>方案还可以继续优化' : '这套方案可以用，<br/>但还不够稳'; document.getElementById('loadProblemDesc').textContent = timedOut ? '这很接近真实调度场景：时间紧、货物多、规则多，靠人工很难稳定拿到最优装车方案。' : '装车不是把货放进去就结束，还要同时考虑空间、重量、货物规则和卸货顺序。'; const box = document.getElementById('loadIssueTags'); box.innerHTML = ''; analyzeLoad(timedOut).forEach(i => { const s = document.createElement('span'); s.className = `tag ${i.cls}`; s.textContent = i.text; box.appendChild(s); }); showScreen('loadProblemScreen'); }
+    function renderLoadResult() { currentLevel = 'load'; renderTruck(document.getElementById('loadResultTruck'), levels.load.optimized, false); showScreen('loadResultScreen'); }
+    function analyzeRoute() {
+      const aBlocks = placed.filter(p => defOf(p.id)?.station === 'A');
+      const allLoaded = placed.length === levels.route.cargo.length;
+      const direct = allLoaded && aBlocks.length === 3 && aBlocks.every(p => p.x >= 6);
+      let blockers = [];
+      if (aBlocks.length) {
+        const leftMostA = Math.min(...aBlocks.map(p => p.x));
+        blockers = placed.filter(p => defOf(p.id)?.station !== 'A' && p.x + p.w > leftMostA).map(p => p.id);
+      } else blockers = placed.map(p => p.id);
+      const missingA = 3 - aBlocks.length;
+      const turnover = direct ? 0 : Math.max(1, blockers.length + Math.max(0, missingA));
+      const order = Math.round(routeOrderScore() * 100);
+      const group = Math.round(routeGroupScore() * 100);
+      const mixed = order < 75 || group < 65;
+      return { direct, blockers, turnover, allLoaded, aBlocks: aBlocks.map(p=>p.id), order, group, mixed };
+    }
+    function renderRouteArrival(timedOut) {
+      const result = analyzeRoute(); lastTurnover = result.turnover;
+      const warnIds = result.direct ? [] : result.blockers; const highlightIds = result.aBlocks;
+      renderTruck(document.getElementById('routeArrivalTruck'), placed.length ? placed : [{id:'A1',x:0,y:0,w:1,h:4}], false, {warnIds, highlightIds});
+      const tagBox = document.getElementById('arrivalTags'); tagBox.innerHTML = '';
+      if (result.direct) {
+        document.getElementById('arrivalTitle').textContent = '到达 A 店，可以直接卸';
+        document.getElementById('arrivalDesc').textContent = 'A 店货物靠近卸货口，司机不用先搬开其他门店货物。';
+        document.getElementById('arrivalMetric').textContent = '翻货 0 件';
+        document.getElementById('arrivalProblemTitle').textContent = '你已经抓到关键';
+        document.getElementById('arrivalProblemSub').textContent = '系统会把这个经验变成稳定、可复制的装车方案。';
+        document.getElementById('arrivalIcon').textContent = '✓';
+        [{text:'无需翻货',cls:'green'},{text:'先送靠门',cls:'blue'},{text:'方案可复制',cls:'green'}].forEach(addArrivalTag);
+      } else {
+        document.getElementById('arrivalTitle').textContent = '到达 A 店，货被堵住了';
+        document.getElementById('arrivalDesc').textContent = 'A 店是第一站，但它没有完全靠近车门。实际到站时，需要先搬开别的门店货物。';
+        document.getElementById('arrivalMetric').textContent = `需翻动 ${result.turnover} 件`;
+        document.getElementById('arrivalProblemTitle').textContent = 'A 店货物被挡住了';
+        document.getElementById('arrivalProblemSub').textContent = '这会带来翻货等待、错卸漏卸和现场交接变慢。系统还会检查同店是否集中、路线顺序是否合理。';
+        document.getElementById('arrivalIcon').textContent = '!';
+        if (timedOut) addArrivalTag({text:'时间有限',cls:'orange'});
+        addArrivalTag({text:`需翻动 ${result.turnover} 件`, cls:'red'}); addArrivalTag({text:'先送货未靠门', cls:'blue'}); addArrivalTag({text:`路线分 ${result.order}%`, cls:'orange'}); if (result.group < 70) addArrivalTag({text:'同店分散', cls:'red'});
+      }
+      showScreen('routeArrivalScreen');
+      function addArrivalTag(t) { const s = document.createElement('span'); s.className = `tag ${t.cls}`; s.textContent = t.text; tagBox.appendChild(s); }
+    }
+    function renderRouteResult() {
+      currentLevel = 'route';
+      renderTruck(document.getElementById('routeResultTruck'), levels.route.optimized, false, { zones: [ {x:0,w:2,label:'D店'}, {x:2,w:2,label:'C店'}, {x:4,w:2,label:'B店'}, {x:6,w:2,label:'A店'} ] });
+      const t = Math.max(0, lastTurnover); document.getElementById('oldTurnover').textContent = `${t}件`; document.getElementById('compareTurnover').textContent = `${t}件`;
+      const manualTime = t === 0 ? '约4分钟' : `约${Math.min(18, 4 + t * 2)}分钟`; document.getElementById('compareTime').textContent = manualTime;
+      showScreen('routeResultScreen');
+    }
+    function showOptimizing(kind) {
+      document.getElementById('optimizingTitle').textContent = kind === 'route' ? '正在按配送路线重新装车…' : '正在重新安排货物位置…';
+      document.getElementById('optimizingSub').textContent = kind === 'route' ? '系统会按照路线顺序，把后送的放里侧，先送的放门口。' : '系统会同时看空间、重量、货物规则和卸货顺序。';
+      showScreen('optimizingScreen');
+      setTimeout(() => kind === 'route' ? renderRouteResult() : renderLoadResult(), 1350);
+    }
+    function showToast(text) { toast.textContent = text; toast.classList.add('show'); clearTimeout(showToast._t); showToast._t = setTimeout(() => toast.classList.remove('show'), 1900); }
+
+    document.getElementById('startLevel1Home').addEventListener('click', () => setupManual('load'));
+    document.getElementById('startLevel2Home').addEventListener('click', () => showScreen('routeIntroScreen'));
+    document.getElementById('startRouteBtn').addEventListener('click', () => setupManual('route'));
+    document.getElementById('backHomeFromRoute').addEventListener('click', () => showScreen('homeScreen'));
+    document.getElementById('submitBtn').addEventListener('click', () => submitManual(false));
+    document.getElementById('rotateBtn').addEventListener('click', rotateSelected);
+    document.getElementById('removeBtn').addEventListener('click', removeSelected);
+    document.getElementById('loadOptimizeBtn').addEventListener('click', () => showOptimizing('load'));
+    document.getElementById('goLevel2Btn').addEventListener('click', () => showScreen('routeIntroScreen'));
+    document.getElementById('restartLoadBtn').addEventListener('click', () => setupManual('load'));
+    document.getElementById('routeOptimizeBtn').addEventListener('click', () => showOptimizing('route'));
+    document.getElementById('restartRouteBtn').addEventListener('click', () => setupManual('route'));
+    document.getElementById('backHomeBtn').addEventListener('click', () => showScreen('homeScreen'));
+    updateTimerUI();
+  </script>
+</body>
+</html>
